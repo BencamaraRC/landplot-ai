@@ -3,6 +3,13 @@ import { ViabilityBadge } from './ViabilityBadge';
 import { ScoreBreakdown } from './ScoreBreakdown';
 import { RevenueEstimate } from './RevenueEstimate';
 
+const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_TOKEN as string || '';
+
+function getSatelliteUrl(lat: number, lng: number, width = 400, height = 200, zoom = 15) {
+  if (!MAPBOX_TOKEN) return null;
+  return `https://api.mapbox.com/styles/v1/mapbox/satellite-v9/static/${lng},${lat},${zoom},0/${width}x${height}@2x?access_token=${MAPBOX_TOKEN}`;
+}
+
 interface SiteCardProps {
   site: SiteResult;
   selected: boolean;
@@ -26,26 +33,48 @@ function Badge({ children, color = 'gray' }: { children: React.ReactNode; color?
 
 export function SiteCard({ site, selected, onSelect }: SiteCardProps) {
   const v = site.viability;
+  const satUrl = getSatelliteUrl(site.latitude, site.longitude);
 
   return (
     <div
-      className={`bg-white rounded-lg border p-3 cursor-pointer transition-all hover:shadow-md ${
+      className={`bg-white rounded-lg border cursor-pointer transition-all hover:shadow-md overflow-hidden ${
         selected ? 'border-emerald-500 ring-2 ring-emerald-100' : 'border-gray-200'
       }`}
       onClick={() => onSelect(site.id)}
     >
+      {/* Satellite thumbnail */}
+      {satUrl && (
+        <div className="relative h-28 w-full bg-gray-100">
+          <img
+            src={satUrl}
+            alt={`Satellite view of ${site.name}`}
+            className="w-full h-full object-cover"
+            loading="lazy"
+          />
+          <div className="absolute top-1.5 right-1.5">
+            <ViabilityBadge score={v.composite_score} tier={v.tier} size="sm" />
+          </div>
+          {site.estimated_land_cost && (
+            <div className="absolute bottom-1.5 left-1.5 bg-black/60 text-white text-xs font-bold px-2 py-0.5 rounded">
+              £{site.estimated_land_cost.toLocaleString()}
+            </div>
+          )}
+        </div>
+      )}
+
+      <div className="p-3">
       {/* Header */}
       <div className="flex items-start justify-between gap-2 mb-2">
         <div className="min-w-0">
           <h3 className="text-sm font-semibold text-gray-900 truncate">{site.name}</h3>
           <p className="text-xs text-gray-500">{site.road_name} · {site.region}</p>
-          {site.estimated_land_cost && (
+          {!satUrl && site.estimated_land_cost && (
             <p className="text-sm font-bold text-emerald-700 mt-0.5">
               £{site.estimated_land_cost.toLocaleString()}
             </p>
           )}
         </div>
-        <ViabilityBadge score={v.composite_score} tier={v.tier} size="sm" />
+        {!satUrl && <ViabilityBadge score={v.composite_score} tier={v.tier} size="sm" />}
       </div>
 
       {/* Meta row */}
@@ -133,6 +162,7 @@ export function SiteCard({ site, selected, onSelect }: SiteCardProps) {
           <RevenueEstimate revenue={site.revenue_estimate} />
         </div>
       )}
+      </div>
     </div>
   );
 }

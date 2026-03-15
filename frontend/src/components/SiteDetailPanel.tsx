@@ -4,6 +4,13 @@ import { ViabilityBadge } from './ViabilityBadge';
 import { ScoreBreakdown } from './ScoreBreakdown';
 import { RevenueEstimate } from './RevenueEstimate';
 
+const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_TOKEN as string || '';
+
+function getSatelliteUrl(lat: number, lng: number, width = 600, height = 300, zoom = 15) {
+  if (!MAPBOX_TOKEN) return null;
+  return `https://api.mapbox.com/styles/v1/mapbox/satellite-v9/static/${lng},${lat},${zoom},0/${width}x${height}@2x?access_token=${MAPBOX_TOKEN}`;
+}
+
 interface SiteDetailPanelProps {
   site: SiteResult;
   onClose: () => void;
@@ -65,6 +72,7 @@ export function SiteDetailPanel({ site, onClose }: SiteDetailPanelProps) {
   const aa = site.access_analysis;
   const env = site.environmental;
   const [showAllApps, setShowAllApps] = useState(false);
+  const satUrl = getSatelliteUrl(site.latitude, site.longitude);
 
   const visibleApps = showAllApps ? site.planning_applications : site.planning_applications.slice(0, 3);
 
@@ -92,6 +100,48 @@ export function SiteDetailPanel({ site, onClose }: SiteDetailPanelProps) {
           )}
         </div>
       </div>
+
+      {/* Satellite image */}
+      {satUrl && (
+        <div className="relative">
+          <img
+            src={satUrl}
+            alt={`Satellite view of ${site.name}`}
+            className="w-full h-48 object-cover"
+            loading="lazy"
+          />
+          <a
+            href={`https://www.google.com/maps/@${site.latitude},${site.longitude},17z/data=!3m1!1e1`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="absolute bottom-2 right-2 bg-black/60 text-white text-[10px] px-2 py-1 rounded hover:bg-black/80 transition-colors"
+          >
+            Open in Google Maps
+          </a>
+        </div>
+      )}
+
+      {/* Purchase / Info Links */}
+      {site.source_urls && Object.keys(site.source_urls).length > 0 && (
+        <div className="px-4 pt-3 pb-1">
+          <div className="grid grid-cols-2 gap-1.5">
+            {Object.entries(site.source_urls).map(([label, url]) => (
+              <a
+                key={label}
+                href={url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center justify-center gap-1 px-2 py-1.5 bg-emerald-50 rounded border border-emerald-200 text-emerald-700 hover:bg-emerald-100 transition-colors text-[11px] font-medium"
+              >
+                {label}
+                <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                </svg>
+              </a>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div className="p-4 space-y-4">
         {/* ── Property Card Summary Scores (Section 8) ─── */}
@@ -252,27 +302,6 @@ export function SiteDetailPanel({ site, onClose }: SiteDetailPanelProps) {
           <RevenueEstimate revenue={site.revenue_estimate} />
         </Section>
 
-        {/* ── Source URLs ─── */}
-        {site.source_urls && Object.keys(site.source_urls).length > 0 && (
-          <Section title="Source & Purchase Land">
-            <div className="space-y-1.5">
-              {Object.entries(site.source_urls).map(([label, url]) => (
-                <a
-                  key={label}
-                  href={url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center justify-between px-2.5 py-2 bg-gray-50 rounded-lg border border-gray-100 hover:bg-emerald-50 hover:border-emerald-200 transition-colors group"
-                >
-                  <span className="text-xs font-medium text-gray-700 group-hover:text-emerald-700">{label}</span>
-                  <svg className="w-3.5 h-3.5 text-gray-400 group-hover:text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                  </svg>
-                </a>
-              ))}
-            </div>
-          </Section>
-        )}
 
         {/* Coordinates */}
         <div className="text-[10px] text-gray-400 pt-2 border-t border-gray-100">

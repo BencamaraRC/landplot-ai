@@ -5,8 +5,7 @@ WORKDIR /app/frontend
 COPY frontend/package.json frontend/package-lock.json* ./
 RUN npm install
 COPY frontend/ ./
-RUN echo "VITE_MAPBOX_TOKEN=$VITE_MAPBOX_TOKEN" > .env
-RUN npm run build
+RUN echo "VITE_MAPBOX_TOKEN=${VITE_MAPBOX_TOKEN}" > .env && npm run build
 
 # Stage 2: Python backend + serve frontend static files
 FROM python:3.12-slim
