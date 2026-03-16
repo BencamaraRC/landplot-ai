@@ -34,6 +34,43 @@ def _seeded_choice(seed_str: str, options: list):
     return options[h % len(options)]
 
 
+def _generate_description(
+    road_name: str | None, area: float, land_use: str,
+    town: str | None, daily: int, region: str | None,
+    topo: str, frontage: float,
+) -> str:
+    """Generate a rich description from parcel attributes."""
+    road = road_name or "local road"
+    use_label = land_use.replace("_", " ")
+    parts = [f"{area:.1f}-acre {use_label} plot"]
+
+    if frontage:
+        parts.append(f"with {int(frontage)}m road frontage on the {road}")
+    else:
+        parts.append(f"adjacent to the {road}")
+
+    if town:
+        parts.append(f"near {town}")
+    if region:
+        parts.append(f"in {region}")
+
+    desc = " ".join(parts) + "."
+
+    extras = []
+    if daily >= 50000:
+        extras.append(f"High-traffic location with {daily:,} vehicles/day")
+    elif daily >= 20000:
+        extras.append(f"Strong traffic flow of {daily:,} vehicles/day")
+
+    if topo != "flat":
+        extras.append(topo.replace("_", " ").capitalize() + " terrain")
+
+    if extras:
+        desc += " " + ". ".join(extras) + "."
+
+    return desc
+
+
 def _db_row_to_parcel_dict(row) -> dict:
     """Convert a discovered_parcels DB row to the parcel dict format expected by the scoring engine.
 
@@ -162,7 +199,11 @@ def _db_row_to_parcel_dict(row) -> dict:
         "longitude": row["longitude"],
         "area_acres": area,
         "current_land_use": land_use,
-        "description": row["description"] or f"Land near {row['road_name'] or 'road'}",
+        "description": row["description"] or _generate_description(
+            road_name=row["road_name"], area=area, land_use=land_use,
+            town=row["nearest_town_name"], daily=daily, region=row["region"],
+            topo=topo, frontage=frontage,
+        ),
 
         "daily_vehicle_count": daily,
         "hgv_percentage": row["hgv_percentage"],
